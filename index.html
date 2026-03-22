@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resource Management Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #gameContainer {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+        }
+
+        canvas {
+            border: 2px solid #444;
+            background: #0a0a0a;
+            cursor: crosshair;
+            flex-shrink: 0;
+            width: 800px;
+            height: 600px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #ui {
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 15px;
+        }
+
+        .panel h2 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #aaa;
+            text-transform: uppercase;
+            border-bottom: 1px solid #444;
+            padding-bottom: 8px;
+        }
+
+        .resource {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .resource-label {
+            color: #aaa;
+        }
+
+        .resource-value {
+            font-weight: bold;
+            color: #4ade80;
+        }
+
+        .resource-value.warning {
+            color: #fbbf24;
+        }
+
+        .resource-value.danger {
+            color: #f87171;
+        }
+
+        .buildings {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .building-btn {
+            padding: 10px;
+            background: #333;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .building-btn:hover {
+            background: #444;
+            border-color: #666;
+        }
+
+        .building-btn.active {
+            background: #4ade80;
+            color: #000;
+            border-color: #4ade80;
+        }
+
+        .building-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .building-info {
+            font-size: 11px;
+            color: #999;
+            margin-top: 3px;
+        }
+
+        #stats {
+            font-size: 12px;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        #gameOverModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameOverModal.show {
+            display: flex;
+        }
+
+        .game-over-content {
+            background: #222;
+            border: 2px solid #ef4444;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .game-over-content h1 {
+            color: #ef4444;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+
+        .game-over-stats {
+            text-align: left;
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-size: 14px;
+            line-height: 2;
+        }
+
+        .game-over-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .game-over-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #restartBtn {
+            background: #4ade80;
+            color: #000;
+        }
+
+        #restartBtn:hover {
+            background: #22c55e;
+        }
+
+        #quitBtn {
+            background: #666;
+            color: #fff;
+        }
+
+        #quitBtn:hover {
+            background: #777;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameOverModal">
+        <div class="game-over-content">
+            <h1>Game Over!</h1>
+            <div class="game-over-stats">
+                <div>Wave Reached: <span id="statsWave">1</span></div>
+                <div>Money Earned: $<span id="statsMoney">0</span></div>
+                <div>Enemies Killed: <span id="statsKilled">0</span></div>
+                <div>Time Played: <span id="statsTime">0s</span></div>
+            </div>
+            <div class="game-over-buttons">
+                <button class="game-over-btn" id="restartBtn">Restart</button>
+                <button class="game-over-btn" id="quitBtn">Quit</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div class="panel">
+                <h2>Resources</h2>
+                <div class="resource">
+                    <span class="resource-label">Energy:</span>
+                    <span class="resource-value" id="energyValue">100</span>
+                </div>
+                <div class="resource">
+                    <span class="resource-label">Power Generation:</span>
+                    <span class="resource-value" id="powerGenValue">+0</span>
+                </div>
+                <div class="resource">
+                    <span class="resource-label">Power Consumption:</span>
+                    <span class="resource-value" id="powerConValue">-0</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Buildings</h2>
+                <div class="buildings" id="buildingsList"></div>
+            </div>
+
+            <div class="panel">
+                <h2>Control</h2>
+                <button id="playBtn" style="width: 100%; padding: 12px; background: #4ade80; color: #000; border: none; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 14px;">
+                    Play
+                </button>
+            </div>
+
+            <div class="panel">
+                <h2>Info</h2>
+                <div id="stats"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="energy.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
